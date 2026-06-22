@@ -16,24 +16,18 @@ jobs:
       - name: Setup SSH Key
         run: |
           mkdir -p ~/.ssh
-
-          echo "${{ secrets.VM_SSH_KEY }}" > ~/.ssh/id_rsa
+          printf '%s\n' "${{ secrets.VM_SSH_KEY }}" > ~/.ssh/id_rsa
           chmod 600 ~/.ssh/id_rsa
-
-          ssh-keyscan -H "4.213.165.44" >> ~/.ssh/known_hosts
 
       - name: Copy App Files to VM
         run: |
-          scp -r app/* azureuser@4.213.165.44:/home/azureuser/app/
+          scp -o StrictHostKeyChecking=no -r app/* azureuser@4.213.165.44:/home/azureuser/app/
 
       - name: Deploy Application
         run: |
-          ssh azureuser@4.213.165.44 << 'EOF'
+          ssh -o StrictHostKeyChecking=no azureuser@4.213.165.44 << 'EOF'
             cd /home/azureuser/app
-
             npm install
-
             pm2 restart terraform-poc || pm2 start server.js --name terraform-poc
-
             pm2 save
           EOF
